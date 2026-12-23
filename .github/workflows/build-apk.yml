@@ -1,0 +1,107 @@
+name: Build ShieldUZ Guard APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Accept Android SDK licenses
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Inject API credentials into local.properties
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+        run: |
+          {
+            printf 'sdk.dir=%s\n' "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+            printf 'SUPABASE_URL=%s\n' "$SUPABASE_URL"
+            printf 'SUPABASE_ANON_KEY=%s\n' "$SUPABASE_ANON_KEY"
+            printf 'VIRUSTOTAL_API_KEY=%s\n' "$VIRUSTOTAL_API_KEY"
+          } > local.properties
+
+      - name: Configure Gradle command
+        id: gradle_cmd
+        run: |
+          if [ -f "./gradlew" ] && [ -f "gradle/wrapper/gradle-wrapper.jar" ]; then
+            chmod +x ./gradlew
+            echo "cmd=./gradlew" >> "$GITHUB_OUTPUT"
+          else
+            echo "cmd=gradle" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run unit tests
+        run: ${{ steps.gradle_cmd.outputs.cmd }} testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Configure release signing (optional)
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > app/release.keystore
+            {
+              printf 'KEYSTORE_PATH=%s/app/release.keystore\n' "$GITHUB_WORKSPACE"
+              printf 'KEYSTORE_PASSWORD=%s\n' "$KEYSTORE_PASSWORD"
+              printf 'KEY_ALIAS=%s\n' "$KEY_ALIAS"
+              printf 'KEY_PASSWORD=%s\n' "$KEY_PASSWORD"
+            } >> local.properties
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build APK
+        env:
+          GRADLE_CMD: ${{ steps.gradle_cmd.outputs.cmd }}
+          IS_RELEASE: ${{ steps.signing.outputs.release }}
+        run: |
+          if [ "$IS_RELEASE" = "true" ]; then
+            $GRADLE_CMD assembleRelease --no-daemon --stacktrace
+            cp app/build/outputs/apk/release/app-release.apk ShieldUZ-Guard.apk
+          else
+            $GRADLE_CMD assembleDebug --no-daemon --stacktrace
+            cp app/build/outputs/apk/debug/app-debug.apk ShieldUZ-Guard.apk
+          fi
+          ls -lh ShieldUZ-Guard.apk
+
+      - name: Upload ShieldUZ-Guard.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShieldUZ-Guard
+          path: ShieldUZ-Guard.apk
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,16 @@
+# ShieldUZ Guard — local configuration
+# Copy this file to local.properties and fill in your real credentials.
+# Never commit local.properties to version control.
+
+sdk.dir=/path/to/Android/Sdk
+
+SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
+VIRUSTOTAL_API_KEY=YOUR_VIRUSTOTAL_API_KEY
+MALWAREBAZAAR_API_KEY=YOUR_MALWAREBAZAAR_API_KEY
+
+# Optional release signing (CI reads these from GitHub Secrets)
+# KEYSTORE_PATH=/path/to/release.keystore
+# KEYSTORE_PASSWORD=your_store_password
+# KEY_ALIAS=your_key_alias
+# KEY_PASSWORD=your_key_password

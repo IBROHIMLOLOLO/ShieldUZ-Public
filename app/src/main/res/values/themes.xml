@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ShieldUZGuard" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/obsidian_bg</item>
+        <item name="android:statusBarColor">@color/obsidian_bg</item>
+        <item name="android:navigationBarColor">@color/obsidian_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.ShieldUZGuard.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/obsidian_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_shield_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.ShieldUZGuard</item>
+    </style>
+</resources>

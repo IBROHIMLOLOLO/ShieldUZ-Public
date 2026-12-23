@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ShieldUZ Guard</string>
+    <string name="notif_channel_guard_name">ShieldUZ himoya xizmati</string>
+    <string name="notif_channel_guard_desc">Fonda APK fayllarni kuzatish uchun sokin bildirishnoma</string>
+    <string name="notif_channel_threat_name">Xavf ogohlantirishlari</string>
+    <string name="notif_channel_threat_desc">Xavfli yoki shubhali APK fayllar aniqlanganda yuqori ustuvorlikdagi ogohlantirish</string>
+    <string name="notif_guard_active_title">ShieldUZ himoya faol</string>
+    <string name="notif_guard_active_text">Yuklamalar va Telegram papkalari kuzatilmoqda</string>
+    <string name="notif_threat_title">DIQQAT! Xavfli APK aniqlandi — O‘RNATMANG!</string>
+</resources>
